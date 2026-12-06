@@ -1,0 +1,131 @@
+name: Metrics
+on:
+  # Refresh the cards once a day (00:15 UTC = 06:00 in Kathmandu)
+  schedule: [{cron: "15 0 * * *"}]
+  # Run by hand from the Actions tab, or when this file changes
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+    paths: [".github/workflows/metrics.yml"]
+
+# The jobs commit the generated SVGs back to this repo
+permissions:
+  contents: write
+
+# Jobs run one after another so their commits don't collide
+jobs:
+  header:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: gh-metrics/metrics@master
+        continue-on-error: true
+        with:
+          filename: header.svg
+          token: ${{ secrets.METRICS_TOKEN }}
+          committer_token: ${{ secrets.GITHUB_TOKEN }}
+          user: roshan-githubb
+          template: classic
+          base: header
+          config_timezone: Asia/Kathmandu
+
+  repositories:
+    needs: header
+    runs-on: ubuntu-latest
+    steps:
+      - uses: gh-metrics/metrics@master
+        continue-on-error: true
+        with:
+          filename: repositories.svg
+          token: ${{ secrets.METRICS_TOKEN }}
+          committer_token: ${{ secrets.GITHUB_TOKEN }}
+          user: roshan-githubb
+          template: classic
+          base: repositories
+          config_timezone: Asia/Kathmandu
+
+  activity-community:
+    needs: repositories
+    runs-on: ubuntu-latest
+    steps:
+      - uses: gh-metrics/metrics@master
+        continue-on-error: true
+        with:
+          filename: acti_comm.svg
+          token: ${{ secrets.METRICS_TOKEN }}
+          committer_token: ${{ secrets.GITHUB_TOKEN }}
+          user: roshan-githubb
+          template: classic
+          base: activity, community
+          config_timezone: Asia/Kathmandu
+
+  isocalendar:
+    needs: activity-community
+    runs-on: ubuntu-latest
+    steps:
+      - uses: gh-metrics/metrics@master
+        continue-on-error: true
+        with:
+          filename: iso_calendar.svg
+          token: ${{ secrets.METRICS_TOKEN }}
+          committer_token: ${{ secrets.GITHUB_TOKEN }}
+          user: roshan-githubb
+          template: classic
+          base: ""
+          config_timezone: Asia/Kathmandu
+          plugin_isocalendar: yes
+          plugin_isocalendar_duration: half-year
+
+  issues-prs-languages:
+    needs: isocalendar
+    runs-on: ubuntu-latest
+    steps:
+      - uses: gh-metrics/metrics@master
+        continue-on-error: true
+        with:
+          filename: issue_pr_lang.svg
+          token: ${{ secrets.METRICS_TOKEN }}
+          committer_token: ${{ secrets.GITHUB_TOKEN }}
+          user: roshan-githubb
+          template: classic
+          base: ""
+          config_timezone: Asia/Kathmandu
+          plugin_followup: yes
+          plugin_languages: yes
+
+  habits:
+    needs: issues-prs-languages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: gh-metrics/metrics@master
+        continue-on-error: true
+        with:
+          filename: github-habits.svg
+          token: ${{ secrets.METRICS_TOKEN }}
+          committer_token: ${{ secrets.GITHUB_TOKEN }}
+          user: roshan-githubb
+          template: classic
+          base: ""
+          config_timezone: Asia/Kathmandu
+          plugin_habits: yes
+          plugin_habits_from: 200      # Look at the last 200 events
+          plugin_habits_days: 14       # ...from the last 14 days
+          plugin_habits_charts: yes    # Show the charts section
+          plugin_habits_trim: yes      # Hide empty hours on the daily chart
+
+  achievements:
+    needs: habits
+    runs-on: ubuntu-latest
+    steps:
+      - uses: gh-metrics/metrics@master
+        continue-on-error: true
+        with:
+          filename: achievements.svg
+          token: ${{ secrets.METRICS_TOKEN }}
+          committer_token: ${{ secrets.GITHUB_TOKEN }}
+          user: roshan-githubb
+          base: ""
+          plugin_achievements: yes
+          plugin_achievements_threshold: B      # Rank B or higher
+          plugin_achievements_secrets: yes      # Include unlocked secret achievements
+          plugin_achievements_display: compact
+          plugin_achievements_limit: 0          # No limit
